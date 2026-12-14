@@ -9,13 +9,13 @@ default_target: DEV
 
 targets:
   DEV:
-    account_identifier: MYORG-MYACCOUNT   # <- replace with the value from setup step 7
+    account_identifier: XCSFPIL-WR30303  # <- replace with the value from setup step 7
     project_name: SHOP_ADMIN.PROJECTS.SHOP_DEV
     project_owner: SHOP_DEPLOYER
     templating_config: DEV
 
   PROD:
-    account_identifier: MYORG-MYACCOUNT   # <- same account, different database
+    account_identifier: XCSFPIL-WR30303   # <- same account, different database
     project_name: SHOP_ADMIN.PROJECTS.SHOP_PROD
     project_owner: SHOP_DEPLOYER
     templating_config: PROD
