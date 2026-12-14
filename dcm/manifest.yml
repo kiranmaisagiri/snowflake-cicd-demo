@@ -1,0 +1,30 @@
+# DCM project settings.
+# A "target" = one environment. Each target points at its own DCM project
+# object (created in setup/00_one_time_setup.sql) and its own settings.
+
+manifest_version: 2
+type: DCM_PROJECT
+
+default_target: DEV
+
+targets:
+  DEV:
+    account_identifier: MYORG-MYACCOUNT   # <- replace with the value from setup step 7
+    project_name: SHOP_ADMIN.PROJECTS.SHOP_DEV
+    project_owner: SHOP_DEPLOYER
+    templating_config: DEV
+
+  PROD:
+    account_identifier: MYORG-MYACCOUNT   # <- same account, different database
+    project_name: SHOP_ADMIN.PROJECTS.SHOP_PROD
+    project_owner: SHOP_DEPLOYER
+    templating_config: PROD
+
+templating:
+  # Values that change per environment. The env variable in the .sql files
+  # becomes DEV or PROD, so SHOP_DEV or SHOP_PROD gets built.
+  configurations:
+    DEV:
+      env: "DEV"
+    PROD:
+      env: "PROD"

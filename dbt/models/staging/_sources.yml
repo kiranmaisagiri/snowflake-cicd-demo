@@ -1,0 +1,10 @@
+version: 2
+
+# Tells dbt where the raw tables are. They were created by DCM and
+# filled by schemachange. dbt only READS them.
+sources:
+  - name: raw
+    schema: RAW            # database comes from the target (SHOP_DEV or SHOP_PROD)
+    tables:
+      - name: customers
+      - name: orders

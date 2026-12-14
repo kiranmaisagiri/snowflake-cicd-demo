@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: customer_revenue
+    description: "One row per customer with completed orders and total spend"
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+      - name: total_spent_inr
+        data_tests:
+          - not_null
+
+  - name: revenue_by_channel     # NEW in step 9
+    description: "Completed-order revenue per sales channel"
+    columns:
+      - name: channel
+        data_tests:
+          - unique
+          - not_null

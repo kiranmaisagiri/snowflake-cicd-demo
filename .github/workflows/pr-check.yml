@@ -1,0 +1,50 @@
+# PR CHECK: runs on every pull request into main.
+# It changes NOTHING in Snowflake. It only shows reviewers what WOULD change.
+
+name: PR check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Connection settings shared by all three tools (none of these are secret).
+env:
+  SNOWFLAKE_ACCOUNT: ${{ vars.SNOWFLAKE_ACCOUNT }}
+  SNOWFLAKE_USER: ${{ vars.SNOWFLAKE_USER }}
+  SNOWFLAKE_ROLE: SHOP_DEPLOYER
+  SNOWFLAKE_WAREHOUSE: SHOP_CICD_WH
+  SNOWFLAKE_AUTHENTICATOR: SNOWFLAKE_JWT
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install tools and write the key
+        run: bash ci/setup_runner.sh
+        env:
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+
+      - name: Test the Snowflake connection
+        run: snow connection test -x
+
+      - name: "DCM: what would change in PROD?"
+        run: snow dcm plan --target PROD --from dcm -x
+
+      - name: "schemachange: which scripts would run in PROD?"
+        run: >
+          schemachange deploy
+          --schemachange-root-folder migrations
+          --schemachange-change-history-table SHOP_ADMIN.SCHEMACHANGE.CHANGE_HISTORY_PROD
+          --schemachange-create-change-history-table
+          --schemachange-vars '{"env": "PROD"}'
+          --schemachange-dry-run
+
+      - name: "dbt: is the project valid?"
+        working-directory: dbt
+        run: dbt parse --profiles-dir . --target prod

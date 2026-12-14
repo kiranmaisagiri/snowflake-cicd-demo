@@ -1,0 +1,107 @@
+# DEPLOY: runs when code lands on main (after a pull request is merged).
+#   Job 1  deploy-dev   builds everything in SHOP_DEV, runs the dbt tests
+#   Job 2  plan-prod    shows what PROD would change (read-only)
+#   Job 3  deploy-prod  waits for a human to click Approve, then builds SHOP_PROD
+# Each job starts only if the one before it succeeded.
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # adds a "Run workflow" button in the Actions tab
+
+permissions:
+  contents: read
+
+# Only one deploy at a time. A newer merge waits; a running deploy is never cut off.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SNOWFLAKE_ACCOUNT: ${{ vars.SNOWFLAKE_ACCOUNT }}
+  SNOWFLAKE_USER: ${{ vars.SNOWFLAKE_USER }}
+  SNOWFLAKE_ROLE: SHOP_DEPLOYER
+  SNOWFLAKE_WAREHOUSE: SHOP_CICD_WH
+  SNOWFLAKE_AUTHENTICATOR: SNOWFLAKE_JWT
+
+jobs:
+  deploy-dev:
+    runs-on: ubuntu-24.04
+    environment: DEV
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install tools and write the key
+        run: bash ci/setup_runner.sh
+        env:
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+
+      - name: "1. DCM: create or alter objects in DEV"
+        run: snow dcm deploy --target DEV --from dcm -x
+
+      - name: "2. schemachange: run new scripts in DEV"
+        run: >
+          schemachange deploy
+          --schemachange-root-folder migrations
+          --schemachange-change-history-table SHOP_ADMIN.SCHEMACHANGE.CHANGE_HISTORY_DEV
+          --schemachange-create-change-history-table
+          --schemachange-vars '{"env": "DEV"}'
+
+      - name: "3. dbt: build models and run tests in DEV"
+        working-directory: dbt
+        run: dbt build --profiles-dir . --target dev
+
+  plan-prod:
+    needs: deploy-dev
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install tools and write the key
+        run: bash ci/setup_runner.sh
+        env:
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+
+      - name: "DCM: what will change in PROD?"
+        run: snow dcm plan --target PROD --from dcm -x
+
+      - name: "schemachange: which scripts will run in PROD?"
+        run: >
+          schemachange deploy
+          --schemachange-root-folder migrations
+          --schemachange-change-history-table SHOP_ADMIN.SCHEMACHANGE.CHANGE_HISTORY_PROD
+          --schemachange-create-change-history-table
+          --schemachange-vars '{"env": "PROD"}'
+          --schemachange-dry-run
+
+  deploy-prod:
+    needs: plan-prod
+    runs-on: ubuntu-24.04
+    environment: PROD # the approval gate: waits here for a required reviewer
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install tools and write the key
+        run: bash ci/setup_runner.sh
+        env:
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+
+      - name: "1. DCM: create or alter objects in PROD"
+        run: snow dcm deploy --target PROD --from dcm -x
+
+      - name: "2. schemachange: run new scripts in PROD"
+        run: >
+          schemachange deploy
+          --schemachange-root-folder migrations
+          --schemachange-change-history-table SHOP_ADMIN.SCHEMACHANGE.CHANGE_HISTORY_PROD
+          --schemachange-create-change-history-table
+          --schemachange-vars '{"env": "PROD"}'
+
+      - name: "3. dbt: build models and run tests in PROD"
+        working-directory: dbt
+        run: dbt build --profiles-dir . --target prod

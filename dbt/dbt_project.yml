@@ -1,0 +1,12 @@
+name: shop
+version: "1.0.0"
+profile: shop          # which entry in profiles.yml to use
+
+model-paths: ["models"]
+
+models:
+  shop:
+    staging:
+      +materialized: view    # light clean-up, always fresh
+    marts:
+      +materialized: table   # business-ready results
