@@ -27,6 +27,7 @@ DEFINE TABLE SHOP_{{ env }}.RAW.ORDERS (
     CUSTOMER_ID  NUMBER,
     ORDER_DATE   DATE,
     AMOUNT_INR   NUMBER(10, 2),
-    STATUS       VARCHAR
+    STATUS       VARCHAR,
+    CHANNEL      VARCHAR      -- NEW in step 9: WEB or APP
 )
 COMMENT = 'One row per order';

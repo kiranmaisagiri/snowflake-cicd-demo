@@ -11,3 +11,11 @@ models:
       - name: total_spent_inr
         data_tests:
           - not_null
+
+  - name: revenue_by_channel     # NEW in step 9
+    description: "Completed-order revenue per sales channel"
+    columns:
+      - name: channel
+        data_tests:
+          - unique
+          - not_null
