@@ -1,0 +1,4 @@
+INSERT INTO SHOP_{{ env }}.RAW.ORDERS (ORDER_ID, CUSTOMER_ID, ORDER_DATE, AMOUNT_INR, STATUS, CHANNEL) VALUES
+    (109, 4, '2026-12-15', 2499.00, 'completed', 'APP'),
+    (110, 5, '2026-12-15',  999.00, 'completed', 'WEB');
+
